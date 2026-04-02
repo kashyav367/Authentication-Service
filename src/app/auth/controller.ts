@@ -1,10 +1,11 @@
 import type { Request, Response } from 'express'
 import { randomBytes, createHmac } from 'node:crypto'
-import {signupPayloadModel, signinPayloadModel } from './models'
+import { signinPayloadModel, signupPayloadModel } from './models'
 import { db } from '../../db'
 import { usersTable } from '../../db/schema'
 import { eq } from 'drizzle-orm'
 import { createUserToken } from './utils/token'
+import type { UserTokenPayload } from './utils/token'
 
 class AuthenticationController {
     public async handleSignup(req: Request, res: Response) {
@@ -32,7 +33,7 @@ class AuthenticationController {
         return res.status(201).json({ message: 'user has been created successfully', data: { id: result?.id } })
     }
 
-       public async handleSignin(req: Request, res: Response) {
+    public async handleSignin(req: Request, res: Response) {
         const validationResult = await signinPayloadModel.safeParseAsync(req.body)
 
         if (validationResult.error) return res.status(400).json({ message: 'body validation failed', error: validationResult.error.issues })
@@ -48,13 +49,24 @@ class AuthenticationController {
 
         if (userSelect.password !== hash) return res.status(400).json({ message: `email or password is incorrect` })
 
-        //todo    
-
-        const token = createUserToken({id : userSelect.id})
+        const token = createUserToken({ id: userSelect.id })
 
         return res.json({ message: 'Signin Success', data: { token } })
 
     }
-}  
 
-export default AuthenticationController;
+    public async handleMe(req: Request, res: Response) {
+        // @ts-ignore
+        const { id } = req.user! as UserTokenPayload
+
+        const [userResult] = await db.select().from(usersTable).where(eq(usersTable.id, id))
+
+        return res.json({
+            firstName: userResult?.firstName,
+            lastName: userResult?.lastName,
+            email: userResult?.email
+        })
+    }
+}
+
+export default AuthenticationController
