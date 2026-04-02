@@ -4,6 +4,7 @@ import {signupPayloadModel, signinPayloadModel } from './models'
 import { db } from '../../db'
 import { usersTable } from '../../db/schema'
 import { eq } from 'drizzle-orm'
+import { createUserToken } from './utils/token'
 
 class AuthenticationController {
     public async handleSignup(req: Request, res: Response) {
@@ -49,7 +50,9 @@ class AuthenticationController {
 
         //todo    
 
-        return res.json({ message: 'Signin Success', data: { token:1 } })
+        const token = createUserToken({id : userSelect.id})
+
+        return res.json({ message: 'Signin Success', data: { token } })
 
     }
 }  
